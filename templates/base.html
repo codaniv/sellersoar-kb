@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{title}} · SellerSoar Knowledgebase</title>
+<link rel="icon" href="{{root}}assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{root}}assets/style.css">
+</head>
+<body data-gate-hash="{{gate_hash}}" data-gate-salt="{{gate_salt}}">
+
+<div id="gate" class="gate" hidden>
+  <form class="gate-card" id="gate-form" autocomplete="off">
+    <div class="gate-mark">
+      <svg viewBox="0 0 64 64" height="34" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <polygon points="32,14 54,14 30,32 8,32" fill="#ECE9E0"/>
+        <polygon points="33,32 55,32 32,48 10,48" fill="#4CC498"/>
+      </svg>
+      <span class="wordmark">sellersoar</span>
+    </div>
+    <h1>Client Knowledgebase</h1>
+    <p>Enter the access code we sent you.</p>
+    <input type="password" id="gate-input" placeholder="Access code" aria-label="Access code" autocomplete="off" spellcheck="false">
+    <button type="submit">Enter</button>
+    <p class="gate-error" id="gate-error" hidden>That code is not right. Check the onboarding email, or ask chris@sellersoar.com.</p>
+  </form>
+</div>
+
+<div id="shell" hidden>
+<header class="topbar">
+  <a class="brand" href="{{root}}index.html">
+    <svg viewBox="0 0 64 64" height="22" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <polygon points="32,14 54,14 30,32 8,32" fill="#ECE9E0"/>
+      <polygon points="33,32 55,32 32,48 10,48" fill="#4CC498"/>
+    </svg>
+    <span class="wordmark">sellersoar</span>
+    <span class="brand-sub">Knowledgebase</span>
+  </a>
+  <button class="lockout" id="lockout" type="button">Lock</button>
+</header>
+
+{{body}}
+
+<footer class="foot">
+  <p>SellerSoar · Amazon Growth Operating System</p>
+  <p>Questions on anything in here — <a href="mailto:chris@sellersoar.com">chris@sellersoar.com</a></p>
+</footer>
+</div>
+
+<script src="{{root}}assets/gate.js"></script>
+</body>
+</html>

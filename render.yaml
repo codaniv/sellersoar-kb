@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: sellersoar-kb
+    runtime: static
+    # public/ is committed, already built. Nothing to install, nothing to compile.
+    buildCommand: ""
+    staticPublishPath: ./public
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+    routes:
+      - type: rewrite
+        source: /
+        destination: /index.html
