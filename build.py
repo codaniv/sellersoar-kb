@@ -9,13 +9,14 @@ No dependencies. Reads content/*.md, writes public/. Commit public/ — Render
 serves it as a static site with no build command.
 """
 
+import base64
+import hashlib
 import html
 import json
 import os
 import re
 import shutil
 import sys
-import hashlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CONTENT = os.path.join(ROOT, "content")
@@ -23,7 +24,7 @@ ASSETS = os.path.join(ROOT, "assets")
 TEMPLATES = os.path.join(ROOT, "templates")
 OUT = os.path.join(ROOT, "public")
 
-GATE_SALT = "sellersoar-kb-v1"
+PBKDF2_ITERATIONS = 200_000  # must match assets/gate.js
 
 
 # --------------------------------------------------------------------------
@@ -305,14 +306,33 @@ def build_index(docs, config):
 # main
 # --------------------------------------------------------------------------
 
+def derive_key(code, salt):
+    return hashlib.pbkdf2_hmac("sha256", code.encode(), salt, PBKDF2_ITERATIONS, 32)
+
+
 def main():
     with open(os.path.join(ROOT, "kb.config.json")) as f:
         config = json.load(f)
 
-    password = config.get("password", "")
-    gate_hash = (
-        hashlib.sha256((GATE_SALT + password).encode()).hexdigest() if password else ""
-    )
+    code = config.get("password", "")
+    salt = os.urandom(16)
+    key = derive_key(code, salt) if code else None
+
+    if key:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        cipher = AESGCM(key)
+
+    def seal(markup):
+        """AES-256-GCM the page body. Ciphertext is all that ships."""
+        if not key:
+            return "", "", markup  # unencrypted local preview
+        iv = os.urandom(12)
+        ct = cipher.encrypt(iv, markup.encode(), None)
+        return (
+            base64.b64encode(salt).decode(),
+            base64.b64encode(iv).decode(),
+            base64.b64encode(ct).decode(),
+        )
 
     with open(os.path.join(TEMPLATES, "base.html")) as f:
         base = f.read()
@@ -331,28 +351,42 @@ def main():
     os.makedirs(os.path.join(OUT, "sop"))
     shutil.copytree(ASSETS, os.path.join(OUT, "assets"))
 
-    def page(title, body, root):
-        return (
-            base.replace("{{title}}", html.escape(title))
-            .replace("{{body}}", body)
-            .replace("{{root}}", root)
-            .replace("{{gate_hash}}", gate_hash)
-            .replace("{{gate_salt}}", GATE_SALT)
+    # cache-buster so a redeployed gate.js/style.css isn't served stale
+    asset_bytes = b"".join(
+        open(os.path.join(ASSETS, n), "rb").read() for n in ("gate.js", "style.css")
+    )
+    ver = hashlib.sha256(asset_bytes).hexdigest()[:8]
+
+    def page(body, root):
+        salt_b64, iv_b64, payload = seal(body)
+        out = (
+            base.replace("{{root}}", root)
+            .replace("{{ver}}", ver)
+            .replace("{{salt}}", salt_b64)
+            .replace("{{iv}}", iv_b64)
+        )
+        if key:
+            return out.replace("{{payload}}", payload)
+        # local preview: no code set, so drop the body straight in
+        return out.replace("{{payload}}", "").replace(
+            '<div id="content"></div>', '<div id="content">%s</div>' % payload
         )
 
     with open(os.path.join(OUT, "index.html"), "w") as f:
-        f.write(page(config.get("heading", "Knowledgebase"), build_index(docs, config), ""))
+        f.write(page(build_index(docs, config), ""))
 
     for d in docs:
         with open(os.path.join(OUT, "sop", d["slug"] + ".html"), "w") as f:
-            f.write(page(d["meta"].get("title", ""), build_doc(d["meta"], d["body"]), "../"))
+            f.write(page(build_doc(d["meta"], d["body"]), "../"))
 
     with open(os.path.join(OUT, "robots.txt"), "w") as f:
         f.write("User-agent: *\nDisallow: /\n")
 
     print("Built %d guide(s) into public/" % len(docs))
-    if not gate_hash:
-        print("WARNING: no password set in kb.config.json — the site is ungated.")
+    if key:
+        print("Content encrypted (AES-256-GCM). Access code is in kb.config.json.")
+    else:
+        print("WARNING: no access code set — content is in plaintext. Local preview only.")
     for d in docs:
         if "::: todo" in d["body"]:
             print("  TODO left in %s.md — resolve before publishing" % d["slug"])

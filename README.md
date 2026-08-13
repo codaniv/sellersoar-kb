@@ -2,10 +2,18 @@
 
 Client-facing SOPs. Markdown in `content/`, static HTML out to `public/`, served by Render.
 
+Live: **https://codaniv.github.io/sellersoar-kb/**
+
 **This is its own git repo, separate from Brain, and it is gitignored inside Brain** — same
 arrangement as `sellersoar-cos`. Brain is local-only because it holds seller codes and client
-credentials. This one gets pushed to GitHub so Render can deploy it, so nothing sensitive goes
-in here. Ever.
+credentials. This one is a public repo so GitHub Pages can serve it, which is why the content
+is encrypted and why nothing sensitive goes in here. Ever.
+
+Build needs `cryptography` (already installed):
+
+```bash
+python3 -m pip install cryptography
+```
 
 ## Add a guide
 
@@ -80,25 +88,34 @@ python3 build.py --serve
 
 ## Deploy
 
-`public/` is committed. Render serves it as a static site with **no build command** — that's why
-this is Python and not Node, and why there are no dependencies. Deploying is:
+`public/` is committed and served by GitHub Pages straight off `main`. There is no build step on
+the server — that's why this is Python with no runtime dependencies. Deploying is:
 
 ```bash
 python3 build.py && git add -A && git commit -m "kb: <what changed>" && git push
 ```
 
-Render config is in `render.yaml`. Point it at a `kb.sellersoar.com` CNAME.
+Live about a minute later. To move it to `kb.sellersoar.com`, add the custom domain in the repo's
+Pages settings and point a CNAME at `codaniv.github.io`.
+
+`render.yaml` is still in the repo if you'd rather host it on Render later — that needs the Render
+dashboard, so it's a manual setup.
 
 ## The access code
 
-Set it in `kb.config.json` (`"password"`), rebuild, redeploy. Only the SHA-256 hash reaches the
-published HTML.
+Set it in `kb.config.json` (`"password"`), rebuild, push. Current code: **`soar-anchor-4417`**.
 
-**Read this bit.** The gate is a client-side JavaScript check. It keeps the site out of Google
-and off casual eyes. It is **not security** — the page content ships inside the HTML and anyone
-who views source can read it. So:
+**How the gate actually works.** Every page body is AES-256-GCM encrypted at build time, with the
+key derived from the access code via PBKDF2-SHA256 (200k iterations). Only ciphertext is
+published. The browser derives the key from what the client types and decrypts in place. A URL
+without the code is useless — same approach as `sellersoar-policy`.
 
-- No credentials, seller codes, account IDs, client names or numbers in this site.
-- Generic how-to only. Anything client-specific belongs in the COS, which has real auth.
-- One shared code across all clients. Rotate it when someone leaves; rotating means editing the
-  config, rebuilding, redeploying and emailing the new code out.
+The repo is public, so treat these as the boundaries anyway:
+
+- The **file names** are not encrypted. `content/01-partner-portal-access.md` is visible to anyone
+  browsing the repo, so guide titles leak even though their contents don't. Don't name a file
+  after a client.
+- Generic how-to only. Anything client-specific belongs in the COS, which has real auth and
+  per-client access.
+- One shared code across all clients. Rotating it means editing the config, rebuilding, pushing,
+  and emailing the new code out — everyone's saved code stops working, which is the point.

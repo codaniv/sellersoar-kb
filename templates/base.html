@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>{{title}} · SellerSoar Knowledgebase</title>
+<title>SellerSoar Knowledgebase</title>
 <link rel="icon" href="{{root}}assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{root}}assets/style.css">
+<link rel="stylesheet" href="{{root}}assets/style.css?v={{ver}}">
 </head>
-<body data-gate-hash="{{gate_hash}}" data-gate-salt="{{gate_salt}}">
+<body>
 
 <div id="gate" class="gate" hidden>
   <form class="gate-card" id="gate-form" autocomplete="off">
@@ -43,7 +43,7 @@
   <button class="lockout" id="lockout" type="button">Lock</button>
 </header>
 
-{{body}}
+<div id="content"></div>
 
 <footer class="foot">
   <p>SellerSoar · Amazon Growth Operating System</p>
@@ -51,6 +51,7 @@
 </footer>
 </div>
 
-<script src="{{root}}assets/gate.js"></script>
+<script type="application/octet-stream" id="payload" data-salt="{{salt}}" data-iv="{{iv}}">{{payload}}</script>
+<script src="{{root}}assets/gate.js?v={{ver}}"></script>
 </body>
 </html>
