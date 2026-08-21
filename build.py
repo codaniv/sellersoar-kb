@@ -213,9 +213,14 @@ def pill(text, cls=""):
     return '<span class="pill %s">%s</span>' % (cls, html.escape(text))
 
 
+def doc_label(meta):
+    """Guides are numbered SOPs; policies are policies. Same site, same build."""
+    return "Policy" if meta.get("type") == "policy" else "SOP"
+
+
 def build_doc(meta, body_md):
     meta_pills = []
-    if meta.get("time"):
+    if meta.get("time") and meta.get("type") != "policy":
         meta_pills.append(pill("Takes " + meta["time"]))
     if meta.get("audience"):
         who = meta["audience"]
@@ -228,7 +233,7 @@ def build_doc(meta, body_md):
 
     return """<main class="doc">
   <div class="crumb"><a href="../index.html">Knowledgebase</a> · %s</div>
-  <div class="doc-kicker">%s · SOP %s</div>
+  <div class="doc-kicker">%s · %s %s</div>
   <h1>%s</h1>
   <p class="doc-lede">%s</p>
   <div class="doc-meta">%s</div>
@@ -236,6 +241,7 @@ def build_doc(meta, body_md):
 </main>""" % (
         html.escape(meta.get("category", "")),
         html.escape(meta.get("category", "")),  # CSS uppercases this
+        doc_label(meta),
         html.escape(meta.get("number", "")),
         html.escape(meta.get("title", "")),
         inline(meta.get("summary", "")),
@@ -257,7 +263,7 @@ def build_index(docs, config):
             if m.get("category") != cat:
                 continue
             pills = []
-            if m.get("time"):
+            if m.get("time") and m.get("type") != "policy":
                 pills.append(pill(m["time"]))
             if m.get("audience"):
                 who = m["audience"]
@@ -265,11 +271,12 @@ def build_index(docs, config):
                 pills.append(pill(who, cls))
             cards.append(
                 '<a class="card" href="sop/%s.html">'
-                '<div class="card-num">SOP %s</div>'
+                '<div class="card-num">%s %s</div>'
                 "<h3>%s</h3><p>%s</p>"
                 '<div class="card-meta">%s</div></a>'
                 % (
                     d["slug"],
+                    doc_label(m),
                     html.escape(m.get("number", "")),
                     html.escape(m.get("title", "")),
                     inline(m.get("summary", "")),
